@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Build a Tool</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: #0d0d0d;
+    color: #f5f5f5;
+    font-family: 'Courier New', monospace;
+    padding: 50px 20px 80px;
+  }
+  h1 {
+    font-size: 13px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    opacity: 0.5;
+    margin-bottom: 36px;
+  }
+
+  #btn {
+    background: #97EE23;
+    color: #0d0d0d;
+    border: none;
+    padding: 18px 44px;
+    font-size: 16px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: 4px;
+    font-family: inherit;
+    transition: transform 0.1s ease;
+    margin-bottom: 40px;
+  }
+  #btn:hover { transform: scale(1.03); }
+  #btn:active { transform: scale(0.97); }
+  #btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  #card {
+    width: 100%;
+    max-width: 640px;
+    min-height: 380px;
+    border: 1px solid #262626;
+    border-radius: 8px;
+    padding: 32px;
+    background: #131313;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  #card.empty {
+    align-items: center;
+    justify-content: center;
+    color: #555;
+    font-size: 13px;
+    letter-spacing: 1px;
+  }
+
+  .tag-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tag {
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 20px;
+    border: 1px solid #333;
+    color: #97EE23;
+  }
+  .tag.difficulty { color: #f5f5f5; border-color: #444; }
+
+  #tool-name {
+    font-size: 26px;
+    font-weight: bold;
+    line-height: 1.25;
+    min-height: 66px;
+  }
+  #target {
+    font-size: 13px;
+    color: #97EE23;
+    letter-spacing: 0.5px;
+  }
+
+  .section-label {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #666;
+    margin-bottom: 6px;
+  }
+  #problem { font-size: 14px; line-height: 1.6; color: #ddd; }
+
+  #features { list-style: none; padding: 0; margin: 0; font-size: 13px; line-height: 1.8; color: #ddd; }
+  #features li::before { content: "→ "; color: #97EE23; }
+
+  #inspiration { font-size: 12px; color: #888; font-style: italic; }
+
+  #hook {
+    margin-top: auto;
+    padding-top: 16px;
+    border-top: 1px solid #262626;
+    font-size: 12px;
+    color: #97EE23;
+  }
+
+  #history {
+    margin-top: 40px;
+    font-size: 11px;
+    opacity: 0.4;
+    max-width: 640px;
+    text-align: center;
+  }
+
+  #counter {
+    font-size: 10px;
+    opacity: 0.4;
+    margin-bottom: 8px;
+    letter-spacing: 1px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  #reset-btn {
+    background: none;
+    border: none;
+    color: #97EE23;
+    font-family: inherit;
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-decoration: underline;
+    cursor: pointer;
+    padding: 0;
+    opacity: 0.7;
+  }
+  #reset-btn:hover { opacity: 1; }
+  #reset-note {
+    font-size: 11px;
+    color: #97EE23;
+    opacity: 0.7;
+    margin-top: -30px;
+    margin-bottom: 30px;
+    min-height: 14px;
+  }
+
+  .scramble { color: #555; }
+</style>
+</head>
+<body>
+
+<h1>Build a Tool</h1>
+<div id="counter">
+  <span id="counter-text"></span>
+  <button id="reset-btn">Réinitialiser</button>
+</div>
+<div id="reset-note"></div>
+<button id="btn">Build a project</button>
+
+<div id="card" class="empty">Clique sur "Build a project"</div>
+
+<div id="history"></div>
+
+<script>
+const TOOLS = [
+  { cat: "BTP & Artisanat", tool: "CRM chantiers pour artisans", target: "Plombiers, électriciens indépendants", problem: "Devis Excel, SMS clients et carnet papier dispersés, aucun suivi centralisé de l'avancement ni des relances de paiement.", features: ["Suivi de chantier par étapes : devis → acompte → travaux → solde", "Devis et factures générés automatiquement", "Photos horodatées envoyées au client", "Relances automatiques de paiement"], inspiration: "Version mono-utilisateur simplifiée d'Obat ou Batappli", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un CRM de chantier pour un plombier." },
+  { cat: "BTP & Artisanat", tool: "Suivi de devis multi-lots pour électricien", target: "Électriciens indépendants et petites entreprises", problem: "Les devis d'installation électrique impliquent des dizaines de lignes techniques ressaisies à chaque fois, sans bibliothèque de prestations réutilisables.", features: ["Bibliothèque de prestations et prix unitaires réutilisables", "Devis détaillé par pièce/zone du logement", "Signature électronique du devis", "Conversion devis → facture en un clic"], inspiration: "Alternative simplifiée à Sellsy Devis pour un électricien seul", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un générateur de devis pour un électricien indépendant." },
+  { cat: "BTP & Artisanat", tool: "Suivi d'avancement pour entreprise de maçonnerie", target: "Entreprises de gros œuvre (5-15 salariés)", problem: "Le suivi de l'avancement des étapes de construction n'est visible que par le chef de chantier, sans reporting simple pour le client.", features: ["Timeline visuelle des grandes étapes de construction", "Rapport hebdomadaire automatique envoyé au client", "Suivi des intempéries impactant le planning", "Journal de chantier avec météo et effectifs"], inspiration: "Version allégée d'un outil de suivi de chantier type Fieldwire", difficulty: "Ambitieux", hook: "Aujourd'hui je construis un suivi d'avancement pour une entreprise de maçonnerie." },
+  { cat: "BTP & Artisanat", tool: "Configurateur de devis pour menuisier sur mesure", target: "Menuisiers et ébénistes indépendants", problem: "Chaque devis de meuble sur mesure demande un calcul manuel de matière et de temps de fabrication, refait de zéro à chaque demande.", features: ["Configurateur avec dimensions, essence de bois et finitions", "Calcul automatique du coût matière et main d'œuvre", "Génération de plan simplifié pour le client", "Suivi de fabrication par commande"], inspiration: "Un configurateur inspiré de ceux utilisés en cuisine sur-mesure, adapté à l'ébénisterie", difficulty: "Ambitieux", hook: "Aujourd'hui je construis un configurateur de devis pour un menuisier sur mesure." },
+  { cat: "BTP & Artisanat", tool: "Suivi de chantier peinture avec calcul de surfaces", target: "Peintres en bâtiment indépendants", problem: "Le calcul des surfaces à peindre et des quantités de peinture se fait à la main sur le terrain, avec un risque d'erreur qui impacte la marge.", features: ["Calcul automatique de surface à partir des dimensions pièce", "Estimation des quantités de peinture par type de support", "Devis avec options (nombre de couches, finitions)", "Photos avant/après par pièce"], inspiration: "Simplification d'un outil de métré pour peintre, à la manière de PlanRadar", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un calculateur de surfaces pour un peintre en bâtiment." },
+  { cat: "BTP & Artisanat", tool: "Suivi d'intervention toiture avec inspection photo", target: "Couvreurs zingueurs indépendants", problem: "Les diagnostics de toiture reposent sur des photos prises au hasard sans structure, rendant les rapports d'expertise longs à produire.", features: ["Rapport d'inspection structuré par zone de toiture", "Annotation directe sur les photos (fissures, infiltrations)", "Génération automatique de rapport PDF pour assurance", "Historique des interventions par bâtiment"], inspiration: "Version simplifiée d'un outil d'inspection technique type Fieldwire", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un outil de diagnostic photo pour un couvreur." },
+  { cat: "BTP & Artisanat", tool: "Planification d'entretien récurrent pour paysagiste", target: "Paysagistes et entreprises d'entretien de jardins", problem: "Les contrats d'entretien récurrent sont suivis sur un agenda papier, sans automatisation des passages périodiques ni facturation liée.", features: ["Planning de tournées récurrentes par fréquence de passage", "Facturation automatique liée au contrat", "Notes et photos par passage pour le client", "Alerte en cas de passage manqué"], inspiration: "Version mono-entreprise inspirée d'un outil de field service comme Jobber", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un planning de tournées récurrentes pour un paysagiste." },
+  { cat: "BTP & Artisanat", tool: "Simulateur d'aides et suivi de dossier rénovation énergétique", target: "Entreprises de rénovation énergétique", problem: "Les clients potentiels abandonnent souvent le projet faute de visibilité claire sur les aides auxquelles ils ont droit et la complexité du dossier.", features: ["Simulateur d'aides selon revenus et type de travaux", "Suivi du dossier administratif par étape", "Liste de pièces justificatives à fournir", "Estimation du reste à charge en temps réel"], inspiration: "Version indépendante et simplifiée des simulateurs officiels type France Rénov'", difficulty: "Ambitieux", hook: "Aujourd'hui je construis un simulateur d'aides pour une entreprise de rénovation énergétique." },
+  { cat: "BTP & Artisanat", tool: "Carnet de chantier photo pour architecte", target: "Architectes et maîtres d'œuvre indépendants", problem: "Le suivi visuel de l'avancement d'un chantier se fait par photos WhatsApp non organisées, difficiles à retrouver en cas de litige.", features: ["Galerie chantier organisée par date et par zone", "Annotations directement sur les photos", "Rapport d'avancement PDF généré automatiquement", "Accès partagé avec client et entreprises"], inspiration: "Version simplifiée d'un outil comme Fieldwire pour un architecte indépendant", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un carnet de chantier photo pour un architecte." },
+  { cat: "Santé & Bien-être", tool: "Carnet de santé digital pour vétérinaire", target: "Cliniques vétérinaires indépendantes", problem: "Le carnet de santé animal est encore tenu sur cahier ou tableur, rendant impossible le rappel automatique des vaccins ou vermifuges.", features: ["Fiche animal avec historique médical et poids", "Rappels automatiques (vaccins, vermifuges, contrôles)", "Prise de rendez-vous en ligne pour les propriétaires", "Export PDF du carnet de santé"], inspiration: "Version mono-clinique et ultra-légère de Vetup ou eVet", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un carnet de santé digital pour une clinique vétérinaire." },
+  { cat: "Santé & Bien-être", tool: "Prise de rendez-vous pour cabinet d'ostéopathie", target: "Ostéopathes et kinésithérapeutes indépendants", problem: "Les praticiens en libéral perdent un temps considérable à gérer les appels de prise de rdv entre deux consultations, avec un taux d'oubli client élevé.", features: ["Prise de rdv en ligne avec créneaux en temps réel", "Rappel SMS automatique 24h avant la séance", "Fiche patient avec historique de séances", "Génération de factures pour mutuelle"], inspiration: "Alternative indépendante et sans commission à Doctolib pour un praticien seul", difficulty: "Rapide", hook: "Aujourd'hui je construis un système de prise de rdv pour un ostéopathe." },
+  { cat: "Santé & Bien-être", tool: "Suivi de rééducation pour kinésithérapeute", target: "Cabinets de kinésithérapie indépendants", problem: "La progression du patient sur son protocole de rééducation n'est notée que sur papier, sans visibilité pour le patient entre les séances.", features: ["Protocole d'exercices assigné par séance", "Suivi de douleur et mobilité déclaré par le patient", "Vidéos d'exercices à faire à domicile", "Rapport de progression pour le médecin traitant"], inspiration: "Version simplifiée d'un outil de suivi type Kiné Connect", difficulty: "Ambitieux", hook: "Aujourd'hui je construis un suivi de rééducation pour un kinésithérapeute." },
+  { cat: "Santé & Bien-être", tool: "Suivi de progrès pour orthophoniste", target: "Orthophonistes indépendants (patientèle enfants)", problem: "Le suivi des progrès d'un enfant en rééducation du langage repose sur des notes manuscrites difficiles à partager avec les parents et l'école.", features: ["Fiche de suivi par objectif de rééducation", "Compte-rendu de séance simplifié pour les parents", "Exercices à pratiquer à la maison", "Historique de progression visualisé en graphique"], inspiration: "Outil de suivi pédiatrique inspiré de plateformes de suivi thérapeutique existantes", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un suivi de progrès pour une orthophoniste." },
+  { cat: "Santé & Bien-être", tool: "Agenda et notes de séance sécurisées pour psychologue", target: "Psychologues et thérapeutes en libéral", problem: "La prise de notes de séance et la gestion de l'agenda se font sur des supports non sécurisés, avec des enjeux de confidentialité des données de santé.", features: ["Agenda avec rappels automatiques aux patients", "Notes de séance chiffrées et confidentielles", "Facturation avec numéro ADELI", "Rappel de suivi entre les séances"], inspiration: "Version indépendante centrée confidentialité, inspirée d'outils comme Tolteo", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un agenda sécurisé pour une psychologue en libéral." },
+  { cat: "Santé & Bien-être", tool: "Rappels de contrôle pour cabinet dentaire", target: "Cabinets dentaires indépendants", problem: "Les rappels de détartrage et contrôles annuels sont envoyés manuellement ou oubliés, ce qui réduit la fréquence de visite des patients.", features: ["Rappel automatique de contrôle annuel par SMS", "Fiche patient avec historique de soins", "Prise de rdv en ligne pour urgences", "Rappel de rendez-vous 48h avant"], inspiration: "Alternative indépendante à un module de rappel type Doctolib Pro", difficulty: "Rapide", hook: "Aujourd'hui je construis un système de rappel automatique pour un cabinet dentaire." },
+  { cat: "Santé & Bien-être", tool: "Gestion de commandes pour pharmacie de quartier", target: "Pharmacies indépendantes", problem: "Les commandes de médicaments en rupture ou sur ordonnance nécessitent souvent un rappel du client, sans système de notification automatique.", features: ["Notification automatique quand un produit est disponible", "Suivi de commande de médicaments sur ordonnance", "Rappel de renouvellement pour traitements chroniques", "File d'attente virtuelle pour retrait"], inspiration: "Version simplifiée orientée notification, sans gestion officinale complète", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un système de notification de disponibilité pour une pharmacie." },
+  { cat: "Santé & Bien-être", tool: "Suivi de renouvellement pour opticien", target: "Opticiens indépendants", problem: "Les opticiens n'ont aucun rappel automatique pour proposer un renouvellement de lunettes ou lentilles au bon moment, perdant des ventes récurrentes.", features: ["Rappel automatique de renouvellement (2-3 ans)", "Fiche client avec historique de corrections", "Prise de rdv pour contrôle de vue", "Suivi de garantie monture"], inspiration: "Système de fidélisation simplifié, sans fonctions de caisse complètes", difficulty: "Rapide", hook: "Aujourd'hui je construis un système de rappel de renouvellement pour un opticien." },
+  { cat: "Santé & Bien-être", tool: "Suivi de visites pour EHPAD indépendant", target: "EHPAD et résidences seniors indépendantes", problem: "Les familles n'ont aucune visibilité sur les activités et l'état de leur proche entre deux visites, générant de l'inquiétude et des appels répétés.", features: ["Journal d'activités partagé avec les familles", "Planning de visites avec créneaux réservables", "Photos des activités partagées en temps réel", "Messagerie sécurisée famille-établissement"], inspiration: "Outil de transmission inspiré des applications de crèche adapté au grand âge", difficulty: "Ambitieux", hook: "Aujourd'hui je construis un outil de transmission famille pour un EHPAD indépendant." },
+  { cat: "Santé & Bien-être", tool: "Planning d'intervenants pour aide à domicile senior", target: "Sociétés d'aide à domicile pour personnes âgées", problem: "La planification des tournées d'auxiliaires de vie se fait sur tableur, sans visibilité en temps réel sur les remplacements en cas d'absence.", features: ["Planning de tournées par intervenant et bénéficiaire", "Alerte de remplacement en cas d'absence", "Feuille de soins et transmission par visite", "Suivi d'heures pour facturation"], inspiration: "Version simplifiée d'un outil de gestion type Médicalib côté planning", difficulty: "Ambitieux", hook: "Aujourd'hui je construis un outil de planning pour une société d'aide à domicile." },
+  { cat: "Beauté", tool: "Agenda et fidélisation pour salon de coiffure", target: "Salons de coiffure indépendants", problem: "La prise de rdv se fait encore par téléphone pendant les prestations, interrompant le travail et faisant perdre des clients qui ne rappellent jamais.", features: ["Prise de rdv en ligne 24/7 avec choix du coiffeur", "Rappel automatique la veille du rdv", "Carte de fidélité digitale", "Historique de prestations et couleurs par client"], inspiration: "Version simplifiée et gratuite de Planity côté back-office", difficulty: "Rapide", hook: "Aujourd'hui je construis un agenda en ligne pour un salon de coiffure." },
+  { cat: "Beauté", tool: "Agenda et file d'attente pour barbier", target: "Barbiers indépendants et boutiques de barbershop", problem: "Les barbershops fonctionnent souvent sans rdv, avec une file d'attente physique frustrante pour les clients pressés.", features: ["File d'attente virtuelle consultable à distance", "Estimation du temps d'attente en temps réel", "Réservation de créneau prioritaire", "Fiche client avec coupe préférée"], inspiration: "Concept inspiré des files d'attente virtuelles de restaurants, adapté au barbershop", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis une file d'attente virtuelle pour un barbershop." },
+  { cat: "Beauté", tool: "Réservation de forfaits bien-être pour spa", target: "Spas et instituts de bien-être indépendants", problem: "La vente de forfaits multi-séances se fait sur papier, sans suivi du nombre de séances restantes ni relance avant expiration.", features: ["Suivi de forfait avec séances restantes visibles", "Réservation en ligne liée au forfait actif", "Alerte avant expiration du forfait", "Offres de renouvellement automatiques"], inspiration: "Version simplifiée d'un outil de gestion spa type Zenoti", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un suivi de forfaits pour un spa indépendant." },
+  { cat: "Beauté", tool: "Prise de rdv avec acompte pour salon de tatouage", target: "Tatoueurs indépendants", problem: "Les rendez-vous de tatouage sont souvent annulés au dernier moment sans compensation pour le temps bloqué par l'artiste.", features: ["Réservation avec acompte obligatoire non remboursable", "Portfolio et devis par projet de tatouage", "Formulaire de consentement et contre-indications", "Rappel automatique avant la séance"], inspiration: "Système de booking avec dépôt inspiré des pratiques du secteur", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un système de réservation avec acompte pour un tatoueur." },
+  { cat: "Beauté", tool: "Programme de fidélité digital pour institut de beauté", target: "Instituts de beauté et esthéticiennes indépendantes", problem: "Les cartes de fidélité papier sont perdues par les clientes, empêchant tout suivi réel de la fréquence de visite.", features: ["Carte de fidélité digitale sans application à télécharger", "Cumul de points par QR code", "Statistiques des meilleures clientes", "Offres ciblées par SMS"], inspiration: "Version mono-institut d'un outil de fidélité type Fidelity Elite", difficulty: "Rapide", hook: "Aujourd'hui je construis un programme de fidélité pour un institut de beauté." },
+  { cat: "Sport & Loisirs", tool: "Suivi de programme pour coach sportif à domicile", target: "Coachs sportifs indépendants", problem: "Le suivi de la progression d'un client se fait sur un carnet, sans visibilité pour le client entre les séances.", features: ["Programme d'entraînement personnalisé par client", "Suivi de progression (poids, mensurations, performances)", "Bibliothèque de vidéos d'exercices", "Messagerie de suivi entre les séances"], inspiration: "Version indépendante inspirée d'un outil comme Trainerize, pour un coach seul", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un suivi de programme pour un coach sportif indépendant." },
+  { cat: "Sport & Loisirs", tool: "Réservation de cours collectifs pour salle de sport boutique", target: "Studios de yoga, pilates et salles boutique", problem: "La réservation de cours collectifs se fait via un groupe WhatsApp ou un tableur, créant des surbookings et une mauvaise expérience client.", features: ["Réservation de créneaux avec places limitées en temps réel", "Liste d'attente automatique", "Abonnements et carnets de séances digitaux", "Rappel automatique avant le cours"], inspiration: "Alternative mono-salle et gratuite à Mindbody ou Resamania", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un système de réservation de cours pour une salle de sport." },
+  { cat: "Sport & Loisirs", tool: "Suivi de records personnels pour box de crossfit", target: "Box de crossfit indépendantes", problem: "Le suivi des performances des athlètes se fait sur un tableau blanc en salle, sans historique consultable individuellement.", features: ["Enregistrement des performances par WOD", "Historique de records personnels par athlète", "Classement communautaire optionnel", "Programmation des séances de la semaine"], inspiration: "Version simplifiée d'un outil comme SugarWOD, pour une box indépendante", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un tracker de performances pour une box de crossfit." },
+  { cat: "Sport & Loisirs", tool: "Réservation de courts pour club de tennis", target: "Clubs de tennis privés", problem: "La réservation des courts se fait par un carnet accroché au club-house, générant des conflits de réservation et un manque de visibilité à distance.", features: ["Réservation de courts en ligne en temps réel", "Vue disponibilité par créneau et par court", "Rappel automatique de réservation", "Statistiques d'occupation pour le club"], inspiration: "Version simplifiée d'un outil de réservation sportive type Doinsport", difficulty: "Rapide", hook: "Aujourd'hui je construis un système de réservation de courts pour un club de tennis." },
+  { cat: "Sport & Loisirs", tool: "Réservation de sessions selon météo pour école de surf", target: "Écoles de surf indépendantes", problem: "Les sessions de surf dépendent fortement de la météo et de la marée, ce qui complique la réservation à l'avance et génère des annulations de dernière minute.", features: ["Réservation de créneaux avec alerte météo/marée intégrée", "Reprogrammation automatique en cas d'annulation météo", "Fiche élève avec niveau et progression", "Paiement en ligne avec politique d'annulation claire"], inspiration: "Concept inspiré d'outils de réservation outdoor sensibles à la météo", difficulty: "Ambitieux", hook: "Aujourd'hui je construis un système de réservation météo-dépendant pour une école de surf." },
+  { cat: "Sport & Loisirs", tool: "Carnet de plongée digital pour club de plongée", target: "Clubs de plongée indépendants", problem: "Le carnet de plongée papier est facilement perdu et ne permet pas de vérifier rapidement les certifications avant une sortie encadrée.", features: ["Carnet de plongée digital avec historique de sorties", "Vérification automatique des certifications requises", "Réservation de sorties avec places limitées", "Suivi de matériel loué par plongeur"], inspiration: "Version simplifiée d'un carnet de plongée numérique existant, adaptée à un club", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un carnet de plongée digital pour un club de plongée." },
+  { cat: "Sport & Loisirs", tool: "Suivi de niveau pour salle d'escalade", target: "Salles d'escalade indoor indépendantes", problem: "Les grimpeurs n'ont aucun moyen de suivre leur progression de niveau au sein de la salle.", features: ["Carnet de voies grimpées avec cotation", "Suivi de progression de niveau dans le temps", "Défis mensuels par catégorie de voie", "Classement communautaire optionnel"], inspiration: "Concept inspiré d'applications de suivi d'escalade type Kaya, adapté à une salle unique", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un suivi de progression pour une salle d'escalade." },
+  { cat: "Immobilier", tool: "Pipeline de mandats pour agence immobilière", target: "Agences immobilières locales (1-3 agents)", problem: "Les petites agences suivent leurs mandats et visites sur des tableurs partagés, sans vision claire de l'avancement de chaque dossier.", features: ["Pipeline visuel des mandats (nouveau → visites → offre → signé)", "Fiche bien avec photos, DPE et historique de visites", "Planning de visites partagé entre agents", "Relances automatiques vendeurs et acquéreurs"], inspiration: "Version light d'un CRM immo type Immoconseil, centré sur le suivi", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un pipeline de mandats pour une agence immobilière." },
+  { cat: "Immobilier", tool: "Suivi de recherche pour chasseur d'appartement", target: "Chasseurs immobiliers indépendants", problem: "Le suivi des critères de recherche et des biens visités pour chaque client se fait sur des notes éparses, sans historique structuré.", features: ["Fiche client avec critères de recherche précis", "Suivi des biens visités avec avis du client", "Alerte automatique sur nouveaux biens correspondants", "Rapport de recherche envoyé au client"], inspiration: "Outil de suivi orienté service, inspiré des CRM immo mais simplifié", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un suivi de recherche pour un chasseur d'appartement." },
+  { cat: "Immobilier", tool: "Coordination de ménage pour conciergerie Airbnb", target: "Gestionnaires de conciergerie locations courte durée", problem: "La coordination du ménage et des états des lieux entre plusieurs logements se fait par messages épars, avec des risques d'oubli avant check-in.", features: ["Calendrier multi-logements avec statut de préparation", "Checklist de ménage assignée par logement", "Suivi des stocks (linge, consommables)", "Alertes automatiques avant chaque arrivée"], inspiration: "Version mono-conciergerie inspirée d'outils comme Hostaway", difficulty: "Ambitieux", hook: "Aujourd'hui je construis un outil de coordination pour une conciergerie Airbnb." },
+  { cat: "Immobilier", tool: "Suivi des demandes pour syndic de copropriété indépendant", target: "Syndics de copropriété indépendants", problem: "Les demandes des résidents arrivent par mail ou téléphone sans centralisation ni suivi de statut.", features: ["Portail résident pour soumettre une demande", "Suivi de statut par demande (reçue → en cours → résolue)", "Historique par copropriété et par lot", "Notification automatique au résident"], inspiration: "Version simplifiée d'un outil de gestion locative type Matera côté ticketing", difficulty: "Ambitieux", hook: "Aujourd'hui je construis un portail résident pour un syndic indépendant." },
+  { cat: "Immobilier", tool: "Planification et rapports pour diagnostiqueur immobilier", target: "Diagnostiqueurs immobiliers indépendants", problem: "La planification des diagnostics et la rédaction des rapports se font sur des outils séparés, ralentissant la livraison au client.", features: ["Planning d'interventions avec créneaux clients", "Modèle de rapport structuré par type de diagnostic", "Photos et annotations intégrées au rapport", "Envoi automatique du rapport signé"], inspiration: "Version simplifiée d'un outil métier type Diagamter côté organisation", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un outil de planification pour un diagnostiqueur immobilier." },
+  { cat: "Services pro", tool: "Suivi de dossiers pour cabinet comptable", target: "Petits cabinets d'expertise comptable", problem: "Le suivi de l'avancement des dossiers clients se fait par mail et Excel, sans visibilité claire sur les échéances.", features: ["Pipeline de dossiers par échéance fiscale", "Checklist de pièces manquantes par client", "Relances automatiques de pièces justificatives", "Vue calendrier des échéances légales"], inspiration: "Une version allégée d'un outil comme Dext côté suivi de dossier", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un tracker de dossiers clients pour un cabinet comptable." },
+  { cat: "Services pro", tool: "Suivi de dossiers pour cabinet d'avocats", target: "Avocats indépendants et petits cabinets", problem: "Le suivi des échéances procédurales et des pièces de dossier repose sur la mémoire de l'avocat ou un agenda papier, avec un risque de forclusion.", features: ["Fiche dossier avec échéances procédurales critiques", "Alertes automatiques avant chaque échéance", "Suivi du temps facturable par dossier", "Espace client sécurisé pour partage de pièces"], inspiration: "Version indépendante simplifiée d'un outil comme Jarvis Legal", difficulty: "Ambitieux", hook: "Aujourd'hui je construis un suivi d'échéances pour un cabinet d'avocats." },
+  { cat: "Services pro", tool: "Planification de constats pour huissier de justice", target: "Études d'huissiers de justice indépendantes", problem: "La planification des constats et significations se fait manuellement, sans optimisation de tournée ni suivi centralisé des actes en cours.", features: ["Planning de constats et significations par zone", "Suivi de statut de chaque acte en cours", "Photos et notes horodatées lors du constat", "Génération de rapport de constat structuré"], inspiration: "Outil métier simplifié inspiré des logiciels d'étude existants", difficulty: "Ambitieux", hook: "Aujourd'hui je construis un outil de planification pour un huissier de justice." },
+  { cat: "Services pro", tool: "Suivi de portefeuille pour courtier en assurance", target: "Courtiers en assurance indépendants", problem: "Le suivi des dates de renouvellement de contrats clients se fait sur tableur, avec des opportunités de renouvellement manquées.", features: ["Portefeuille clients avec dates de renouvellement", "Alerte automatique avant échéance de contrat", "Comparateur interne de garanties par client", "Historique de sinistres par client"], inspiration: "Version indépendante simplifiée d'un outil de gestion de portefeuille assurance", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un suivi de portefeuille pour un courtier en assurance." },
+  { cat: "Services pro", tool: "Suivi de dossiers pour courtier en prêt immobilier", target: "Courtiers en financement immobilier indépendants", problem: "Le suivi de l'avancement des dossiers de financement auprès de plusieurs banques se fait sur des fichiers séparés, sans vision globale par client.", features: ["Pipeline de dossiers par étape (simulation → banque → accord → signature)", "Comparateur d'offres bancaires par dossier", "Checklist de pièces justificatives par profil", "Relance automatique client et banque"], inspiration: "Version indépendante simplifiée d'un outil CRM courtage type Cafpi interne", difficulty: "Ambitieux", hook: "Aujourd'hui je construis un pipeline de dossiers pour un courtier en prêt immobilier." },
+  { cat: "Services pro", tool: "Pipeline de candidats pour cabinet de recrutement", target: "Cabinets de recrutement indépendants", problem: "Le suivi des candidats par mission de recrutement se fait sur Excel, sans visibilité claire sur l'avancement de chaque processus.", features: ["Pipeline de candidats par étape (sourcé → entretien → proposition)", "Fiche candidat avec CV et notes d'entretien", "Suivi de mission par client avec délai", "Relance automatique de candidats en attente"], inspiration: "Version simplifiée d'un ATS type Recruitee, pour un cabinet indépendant", difficulty: "Ambitieux", hook: "Aujourd'hui je construis un pipeline de candidats pour un cabinet de recrutement." },
+  { cat: "Services pro", tool: "Planning de missions pour agence d'intérim", target: "Agences d'intérim locales et spécialisées", problem: "L'attribution des intérimaires disponibles aux missions urgentes se fait par téléphone, avec un risque de doublon ou de créneau non couvert.", features: ["Planning de disponibilité des intérimaires en temps réel", "Attribution de mission avec notification automatique", "Suivi des heures et génération de relevés", "Alertes de fin de mission à venir"], inspiration: "Version simplifiée d'un outil de gestion intérim type Prium RH", difficulty: "Ambitieux", hook: "Aujourd'hui je construis un planning de missions pour une agence d'intérim." },
+  { cat: "Services pro", tool: "Gestion de sessions pour formateur indépendant", target: "Formateurs indépendants et consultants", problem: "La gestion des sessions de formation (émargement, attestations, évaluations) se fait sur papier, ralentissant la facturation aux OPCO.", features: ["Planning de sessions avec émargement digital", "Génération automatique d'attestations de formation", "Questionnaire d'évaluation à chaud", "Suivi de dossier par OPCO"], inspiration: "Version indépendante simplifiée d'un outil de gestion formation type Digiforma", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un outil de gestion de sessions pour un formateur indépendant." },
+  { cat: "Services pro", tool: "Suivi de dossiers CPF/OPCO pour organisme de formation", target: "Petits organismes de formation professionnelle", problem: "Le suivi administratif des dossiers de financement est complexe et chronophage, avec des risques de non-conformité Qualiopi.", features: ["Suivi de dossier par étape de financement", "Checklist de conformité Qualiopi par session", "Alertes de pièces manquantes", "Tableau de bord des sessions en cours"], inspiration: "Version allégée d'un outil de gestion formation orienté conformité", difficulty: "Ambitieux", hook: "Aujourd'hui je construis un suivi de dossiers CPF pour un organisme de formation." },
+  { cat: "Services pro", tool: "Suivi de progression pour école de langues", target: "Écoles de langues indépendantes", problem: "La progression des élèves dans leur apprentissage n'est pas suivie de manière structurée, rendant difficile la personnalisation des cours.", features: ["Fiche élève avec niveau et objectifs", "Suivi de progression par compétence (oral, écrit)", "Planning de cours individuels et collectifs", "Compte-rendu envoyé après chaque session"], inspiration: "Version simplifiée d'un outil de suivi pédagogique pour petite structure", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un suivi de progression pour une école de langues." },
+  { cat: "Automobile", tool: "Suivi d'entretien pour garage automobile indépendant", target: "Garages automobiles et centres auto indépendants", problem: "Les garages perdent du temps à ressaisir l'historique véhicule à chaque passage et n'ont aucun système de relance pour le prochain entretien.", features: ["Fiche véhicule avec historique d'interventions", "Devis et facture générés en 2 clics", "Relance automatique contrôle technique / vidange", "Envoi de photos avant/après réparation"], inspiration: "Version mono-garage inspirée de GarageScore côté opérationnel", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un outil de suivi d'entretien pour un garage indépendant." },
+  { cat: "Automobile", tool: "Suivi de stock pour concessionnaire de voitures d'occasion", target: "Concessionnaires indépendants de véhicules d'occasion", problem: "Le suivi du stock de véhicules se fait sur Excel, avec une publication manuelle et redondante sur chaque plateforme d'annonces.", features: ["Fiche véhicule centralisée avec photos et historique", "Export automatique vers plusieurs plateformes d'annonces", "Suivi de marge par véhicule vendu", "Alertes de véhicules en stock depuis longtemps"], inspiration: "Version simplifiée d'un DMS auto type Cartell, pour un petit concessionnaire", difficulty: "Ambitieux", hook: "Aujourd'hui je construis un outil de gestion de stock pour un concessionnaire auto." },
+  { cat: "Automobile", tool: "Réservation de créneaux pour detailing automobile", target: "Prestataires de detailing et lavage premium", problem: "La réservation de prestations de detailing se fait par téléphone, sans visibilité claire du planning.", features: ["Réservation en ligne avec durée estimée par prestation", "Devis photo avant intervention", "Rappel automatique de rendez-vous", "Galerie avant/après par client"], inspiration: "Système de réservation orienté service premium, inspiré des plateformes de beauté auto", difficulty: "Rapide", hook: "Aujourd'hui je construis un système de réservation pour un prestataire de detailing auto." },
+  { cat: "Automobile", tool: "Planning de disponibilité pour loueur de véhicules utilitaires", target: "Loueurs indépendants de véhicules utilitaires", problem: "La disponibilité des véhicules et les états des lieux entrée/sortie sont suivis à la main, générant des litiges sur les dommages.", features: ["Calendrier de disponibilité par véhicule", "État des lieux digital avec photos horodatées", "Facturation automatique selon durée de location", "Alerte de maintenance préventive par véhicule"], inspiration: "Version mono-agence simplifiée d'un outil de gestion de flotte", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un outil de planning pour un loueur de véhicules utilitaires." },
+  { cat: "Automobile", tool: "Suivi de courses pour chauffeur VTC indépendant", target: "Chauffeurs VTC et taxis indépendants", problem: "Le suivi du chiffre d'affaires et des frais réels hors plateforme est peu structuré, compliquant la déclaration fiscale.", features: ["Enregistrement de courses hors plateforme", "Suivi de frais réels (carburant, entretien, péages)", "Calcul automatique du résultat mensuel", "Export pour déclaration auto-entrepreneur"], inspiration: "Outil de comptabilité simplifié orienté chauffeur indépendant", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un suivi d'activité pour un chauffeur VTC indépendant." },
+  { cat: "Automobile", tool: "École de conduite : planning de leçons", target: "Auto-écoles indépendantes", problem: "La planification des leçons de conduite entre plusieurs moniteurs et véhicules se fait sur un tableau papier, sans visibilité pour l'élève.", features: ["Planning de leçons avec réservation par l'élève", "Suivi de progression par compétence du permis", "Décompte d'heures restantes au forfait", "Rappel automatique avant chaque leçon"], inspiration: "Version simplifiée d'un outil de gestion auto-école type Ornikar côté back-office", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un planning de leçons pour une auto-école indépendante." },
+  { cat: "Restauration", tool: "Réservations et anti no-show pour restaurant", target: "Restaurants indépendants (20-60 couverts)", problem: "Beaucoup de petits restaurants gèrent encore les réservations par téléphone sur un cahier, avec un taux de no-show élevé.", features: ["Calendrier de réservations avec plan de salle simplifié", "Confirmation et rappel automatique par SMS", "Liste d'attente automatique en cas de complet", "Statistiques de fréquentation par créneau"], inspiration: "Une alternative mono-restaurant à TheFork Manager, sans commission", difficulty: "Rapide", hook: "Aujourd'hui je construis un système de réservation anti no-show pour un restaurant." },
+  { cat: "Restauration", tool: "Planning d'emplacements et précommande pour food truck", target: "Food trucks indépendants", problem: "Les clients ne savent jamais où sera le food truck le lendemain, et l'attente sur place fait perdre des ventes aux heures de pointe.", features: ["Calendrier public des emplacements du food truck", "Précommande avec créneau de retrait", "Notification aux clients fidèles du prochain emplacement", "Statistiques de vente par emplacement"], inspiration: "Concept inspiré des apps de localisation de food trucks type Roaming Hunger", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un système de localisation et précommande pour un food truck." },
+  { cat: "Restauration", tool: "Suivi de commandes pour traiteur événementiel", target: "Traiteurs événementiels indépendants", problem: "Chaque commande événementielle implique un devis, un menu personnalisé et une logistique de livraison suivis séparément, source d'erreurs.", features: ["Devis avec menu personnalisable par événement", "Suivi logistique (nombre de couverts, allergies, livraison)", "Planning de production en cuisine par date d'événement", "Facturation liée à l'acompte et au solde"], inspiration: "Outil de gestion de commandes inspiré de solutions traiteur existantes, simplifié", difficulty: "Ambitieux", hook: "Aujourd'hui je construis un outil de suivi de commandes pour un traiteur événementiel." },
+  { cat: "Restauration", tool: "Précommande de pains spéciaux pour boulangerie", target: "Boulangeries artisanales", problem: "Les commandes de pains spéciaux ou gâteaux pour le week-end sont prises sur un carnet en boutique, avec des oublis fréquents aux heures de rush.", features: ["Précommande en ligne avec créneau de retrait", "Catalogue de pains et pâtisseries spéciales", "Rappel de retrait automatique", "Planning de production pour le boulanger"], inspiration: "Version mono-boutique simplifiée d'un outil de précommande locale", difficulty: "Rapide", hook: "Aujourd'hui je construis un système de précommande pour une boulangerie artisanale." },
+  { cat: "Restauration", tool: "Club d'abonnement café pour torréfacteur", target: "Torréfacteurs de café indépendants", problem: "Les torréfacteurs vendent principalement au coup par coup, sans système d'abonnement récurrent qui stabiliserait leur chiffre d'affaires.", features: ["Abonnement café avec fréquence et grammage au choix", "Gestion automatique de la récurrence de paiement", "Fiche produit avec origine et notes de dégustation", "Liste de préparation d'envoi groupée"], inspiration: "Modèle d'abonnement inspiré de torréfacteurs en ligne, adapté à un producteur local", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un club d'abonnement café pour un torréfacteur indépendant." },
+  { cat: "Restauration", tool: "Club de dégustation pour caviste", target: "Cavistes indépendants", problem: "Les cavistes fidélisent peu leurs clients réguliers faute d'outil de suivi de leurs goûts et d'un système d'abonnement dégustation.", features: ["Club d'abonnement avec sélection mensuelle de vins", "Fiche client avec préférences et achats précédents", "Invitations automatiques aux dégustations en boutique", "Suivi de stock des références en club"], inspiration: "Concept inspiré des box de vin par abonnement, adapté à une boutique physique", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un club de dégustation pour un caviste indépendant." },
+  { cat: "Terroir & Agriculture", tool: "Gestion de commandes de paniers pour producteur en circuit court", target: "Fermes et maraîchers vendant en direct", problem: "Les producteurs gèrent les commandes de paniers hebdomadaires par SMS ou papier, avec des erreurs de quantités et aucune vue sur la récurrence.", features: ["Catalogue de produits avec stock disponible par semaine", "Abonnements paniers récurrents avec paiement automatique", "Liste de préparation groupée par jour de livraison", "Historique de commandes par client"], inspiration: "Version mono-producteur inspirée de La Ruche qui dit Oui, sans commission", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un système de commande de paniers pour un maraîcher." },
+  { cat: "Terroir & Agriculture", tool: "Suivi de production pour brasserie artisanale", target: "Brasseries artisanales indépendantes", problem: "Le suivi des brassins se fait sur un cahier, sans lien avec le niveau de stock disponible à la vente.", features: ["Fiche de brassin avec recette et dates clés", "Suivi de stock par référence de bière", "Calendrier de disponibilité pour les points de vente", "Historique de production pour traçabilité"], inspiration: "Outil de suivi de production simplifié pour petite brasserie indépendante", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un suivi de production pour une brasserie artisanale." },
+  { cat: "Terroir & Agriculture", tool: "Club de vente directe pour vigneron", target: "Vignerons indépendants", problem: "Les vignerons vendent surtout via des intermédiaires et peinent à construire une relation directe et récurrente avec les particuliers.", features: ["Club d'abonnement avec envoi de caisses régulières", "Fiche cuvée avec accords mets-vins", "Réservation de visites de domaine", "Suivi de stock par millésime"], inspiration: "Modèle de club de vin inspiré d'abonnements existants, adapté à un domaine unique", difficulty: "Ambitieux", hook: "Aujourd'hui je construis un club de vente directe pour un vigneron indépendant." },
+  { cat: "Terroir & Agriculture", tool: "Suivi de ruches pour apiculteur", target: "Apiculteurs indépendants", problem: "Le suivi de l'état sanitaire et de la production de chaque ruche se fait sur un carnet papier, rendant difficile l'anticipation des récoltes.", features: ["Fiche ruche avec visites et observations sanitaires", "Suivi de production de miel par ruche et par saison", "Calendrier de traitements et visites obligatoires", "Export pour déclaration de ruches"], inspiration: "Outil de suivi apicole simplifié pour un exploitant indépendant", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un suivi de ruches pour un apiculteur indépendant." },
+  { cat: "Artisanat & Mode", tool: "Fleuriste : commandes d'événements", target: "Fleuristes indépendants", problem: "Les commandes pour mariages ou événements impliquent un devis détaillé par composition florale, souvent refait de zéro sans base réutilisable.", features: ["Devis par composition avec fleurs et quantités", "Planning de commandes par date d'événement", "Galerie de réalisations précédentes pour inspiration client", "Rappel de livraison et de préparation"], inspiration: "Outil de gestion de commandes simplifié pour un fleuriste indépendant", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un outil de commandes événementielles pour un fleuriste." },
+  { cat: "Artisanat & Mode", tool: "Suivi de commandes sur mesure pour céramiste", target: "Céramistes et artisans d'art indépendants", problem: "Les commandes personnalisées sont suivies sur papier, sans visibilité claire sur les délais de fabrication en cours.", features: ["Suivi de commande par étape (façonnage → cuisson → livraison)", "Fiche client avec pièces commandées et préférences", "Galerie de pièces disponibles à la vente", "Estimation de délai de fabrication"], inspiration: "Outil de suivi artisanal simplifié pour un atelier indépendant", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un suivi de commandes pour un céramiste indépendant." },
+  { cat: "Artisanat & Mode", tool: "Devis et suivi pour tapissier restaurateur de meubles", target: "Tapissiers et restaurateurs de meubles indépendants", problem: "Chaque restauration de meuble nécessite un devis matière et temps de travail estimé à l'œil, sans historique de références de tissus.", features: ["Devis avec sélection de tissus et estimation de métrage", "Suivi de restauration par étape avec photos avant/après", "Bibliothèque de tissus et fournisseurs", "Estimation de délai par type de restauration"], inspiration: "Outil de suivi artisanal inspiré des solutions de devis sur mesure", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un outil de devis pour un tapissier restaurateur de meubles." },
+  { cat: "Design & Créatif", tool: "Espace client pour photographe de mariage", target: "Photographes de mariage et corporate", problem: "Le partage des photos et la validation des livrables passent par des liens WeTransfer dispersés, sans espace centralisé ni suivi des retouches.", features: ["Galerie client privée avec sélection de favoris", "Commentaires et demandes de retouche par photo", "Suivi du statut (brut → retouché → livré)", "Facturation liée à la prestation"], inspiration: "Version simplifiée d'un outil comme Pixieset, pour un usage mono-photographe", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un espace client de validation photo pour un photographe." },
+  { cat: "Design & Créatif", tool: "Suivi de projets pour vidéaste corporate", target: "Vidéastes freelances spécialisés entreprise", problem: "Le suivi des étapes de production vidéo se fait par échange d'emails, sans visibilité claire pour le client.", features: ["Timeline de production par projet vidéo", "Partage de versions de montage pour validation", "Commentaires horodatés directement sur la vidéo", "Suivi de livrables finaux par projet"], inspiration: "Concept inspiré d'outils de revue vidéo type Frame.io, simplifié pour un freelance", difficulty: "Ambitieux", hook: "Aujourd'hui je construis un outil de suivi de projet pour un vidéaste corporate." },
+  { cat: "Design & Créatif", tool: "Suivi de briefs pour graphiste freelance", target: "Graphistes et designers freelances", problem: "La validation des maquettes avec les clients se fait par échange de PDF et de mails, rendant le suivi des retours confus et dispersé.", features: ["Espace de présentation de maquettes par projet", "Commentaires positionnés directement sur le visuel", "Suivi de statut de validation par livrable", "Historique de versions par projet"], inspiration: "Version simplifiée d'un outil de revue créative type Filestage", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un outil de validation de maquettes pour un graphiste freelance." },
+  { cat: "Design & Créatif", tool: "Playlist collaborative et planning pour DJ de mariage", target: "DJ événementiels et mariages", problem: "La collecte des envies musicales des mariés et invités se fait par mail dispersé, rendant la préparation de la playlist longue et incomplète.", features: ["Playlist collaborative où les invités proposent des titres", "Fiche événement avec déroulé horaire précis", "Liste de titres à éviter demandée aux mariés", "Devis et contrat en ligne"], inspiration: "Concept inspiré d'outils de playlist collaborative appliqué à l'événementiel", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis une playlist collaborative pour un DJ de mariage." },
+  { cat: "Design & Créatif", tool: "Réservation de créneaux pour studio d'enregistrement", target: "Studios d'enregistrement indépendants", problem: "La réservation des créneaux studio se fait par téléphone, sans visibilité sur le planning en temps réel.", features: ["Réservation de créneaux avec choix d'ingénieur du son", "Calendrier de disponibilité en temps réel", "Facturation à l'heure avec acompte", "Fiche projet avec fichiers partagés par session"], inspiration: "Version simplifiée d'un outil de booking studio type Splice Studio", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un système de réservation pour un studio d'enregistrement." },
+  { cat: "Design & Créatif", tool: "Planning de cours individuels pour école de musique", target: "Écoles de musique indépendantes", problem: "La planification des cours individuels entre plusieurs professeurs et instruments se fait sur un tableau papier au secrétariat.", features: ["Planning de cours par professeur et par élève", "Suivi de progression et de morceaux travaillés", "Facturation automatique au trimestre", "Rappel de cours et d'annulation"], inspiration: "Version simplifiée d'un outil de gestion d'école de musique existant", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un planning de cours pour une école de musique." },
+  { cat: "Design & Créatif", tool: "Billetterie et jauge de salle pour théâtre indépendant", target: "Théâtres et compagnies indépendantes", problem: "La billetterie et le suivi de la jauge de salle se font sur tableur, avec un risque de sur-vente lors des représentations à succès.", features: ["Billetterie en ligne avec plan de salle simplifié", "Suivi de jauge en temps réel par représentation", "Statistiques de fréquentation par spectacle", "Liste d'attente automatique pour les dates complètes"], inspiration: "Version indépendante et légère d'un outil de billetterie type Weezevent", difficulty: "Ambitieux", hook: "Aujourd'hui je construis une billetterie pour un théâtre indépendant." },
+  { cat: "Design & Créatif", tool: "Suivi de clients collectionneurs pour galerie d'art", target: "Galeries d'art indépendantes", problem: "Le suivi des œuvres vendues et des préférences des collectionneurs se fait sur un carnet, sans possibilité de cibler les bons clients pour un nouvel artiste.", features: ["Catalogue d'œuvres avec statut (disponible, réservée, vendue)", "Fiche collectionneur avec historique d'achats et préférences", "Invitations ciblées aux vernissages", "Suivi de provenance par œuvre"], inspiration: "Outil de gestion de galerie simplifié inspiré de solutions CRM art existantes", difficulty: "Ambitieux", hook: "Aujourd'hui je construis un CRM collectionneurs pour une galerie d'art indépendante." },
+  { cat: "Design & Créatif", tool: "Catalogue et provenance pour antiquaire brocanteur", target: "Antiquaires et brocanteurs indépendants", problem: "Le catalogue de pièces disponibles n'est pas centralisé, et l'historique de provenance des objets se perd faute de traçabilité.", features: ["Catalogue de pièces avec photos et provenance", "Suivi de statut (en boutique, réservée, vendue)", "Fiche client avec pièces recherchées", "Alerte automatique client sur nouvelle arrivée correspondante"], inspiration: "Outil de catalogage simplifié pour un antiquaire indépendant", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un catalogue de provenance pour un antiquaire." },
+  { cat: "Tech & Digital", tool: "Tableau de tickets pour agence web", target: "Agences web et freelances en maintenance de sites", problem: "Le suivi des demandes de maintenance client se fait par email dispersé, sans priorisation ni historique consultable.", features: ["File de tickets avec priorité et statut", "Espace client pour soumettre une demande directement", "Temps passé enregistré par ticket pour la facturation", "Notifications automatiques de mise à jour de statut"], inspiration: "Version très allégée d'un outil comme Freshdesk pour un freelance", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un système de tickets de maintenance pour une agence web." },
+  { cat: "Tech & Digital", tool: "Calendrier éditorial multi-client pour agence de communication", target: "Agences de communication et gestion de réseaux sociaux", problem: "La planification de contenu pour plusieurs clients se fait sur des tableurs séparés, sans vision globale ni validation client centralisée.", features: ["Calendrier éditorial par client avec statut de validation", "Espace client pour approuver ou commenter les posts", "Bibliothèque de visuels par client", "Rapport de performance mensuel automatisé"], inspiration: "Version simplifiée d'un outil comme Hootsuite côté planification et validation", difficulty: "Ambitieux", hook: "Aujourd'hui je construis un calendrier éditorial multi-client pour une agence de communication." },
+  { cat: "Tech & Digital", tool: "Gestion de stock multi-canal pour petit commerce", target: "Boutiques avec vente en magasin et en ligne", problem: "Les petits commerçants vendent sur Instagram, en boutique et parfois sur une marketplace sans synchronisation de stock, créant ruptures et survente.", features: ["Stock centralisé mis à jour depuis tous les canaux", "Alerte de rupture et suggestion de réassort", "Fiche produit avec marge calculée automatiquement", "Export catalogue pour réseaux sociaux"], inspiration: "Version simplifiée d'un ERP léger type Cin7, pour une seule boutique", difficulty: "Ambitieux", hook: "Aujourd'hui je construis un outil de gestion de stock multi-canal pour une petite boutique." },
+  { cat: "Tech & Digital", tool: "Suivi d'audits pour cabinet de cybersécurité", target: "Consultants indépendants en cybersécurité", problem: "Le suivi des recommandations d'audit et de leur mise en œuvre par le client se perd après la remise du rapport, sans relance structurée.", features: ["Rapport d'audit avec recommandations priorisées", "Suivi de statut de mise en œuvre par recommandation", "Relance automatique des actions en retard", "Tableau de bord de maturité sécurité par client"], inspiration: "Outil de suivi post-audit inspiré de plateformes GRC simplifiées", difficulty: "Ambitieux", hook: "Aujourd'hui je construis un suivi d'audit pour un consultant en cybersécurité." },
+  { cat: "Tech & Digital", tool: "Réservation de machines pour fablab ou makerspace", target: "Fablabs et makerspaces indépendants", problem: "La réservation des machines se fait sur un tableau papier, générant des conflits d'usage entre membres.", features: ["Réservation de créneaux machine en temps réel", "Suivi d'habilitation par membre et par machine", "Facturation à l'usage ou à l'abonnement", "Historique de fichiers imprimés par membre"], inspiration: "Version simplifiée d'un outil de gestion de makerspace existant", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un système de réservation de machines pour un fablab." },
+  { cat: "Tech & Digital", tool: "Suivi de commandes et BAT pour imprimerie", target: "Imprimeries indépendantes", problem: "Le suivi des bons à tirer et des validations client avant impression se fait par email, avec des risques d'erreur d'impression coûteuse.", features: ["Espace client pour valider le BAT en ligne", "Suivi de commande par étape (maquette → BAT → impression → livraison)", "Historique de commandes récurrentes par client", "Alerte de délai de production"], inspiration: "Outil de validation simplifié inspiré de plateformes d'impression en ligne", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un outil de validation BAT pour une imprimerie." },
+  { cat: "Dépannage & Sécurité", tool: "Dispatch d'interventions pour serrurier ou dépanneur", target: "Serruriers, plombiers et électriciens en urgence 24/7", problem: "La prise d'appels d'urgence et l'attribution des interventions au technicien le plus proche se font à l'oreille, sans visibilité en temps réel.", features: ["Réception de demandes avec géolocalisation client", "Attribution au technicien disponible le plus proche", "Suivi du statut d'intervention en temps réel", "Devis d'urgence signé directement sur mobile"], inspiration: "Version mono-entreprise d'un outil de dispatch côté back-office", difficulty: "Ambitieux", hook: "Aujourd'hui je construis un outil de dispatch d'urgence pour un serrurier 24/7." },
+  { cat: "Dépannage & Sécurité", tool: "Planning d'agents pour société de nettoyage", target: "Sociétés de nettoyage indépendantes", problem: "L'affectation des agents de nettoyage aux différents sites clients se fait sur tableur, sans vérification de présence ni suivi qualité.", features: ["Planning d'agents par site et par créneau", "Pointage de présence via QR code sur site", "Checklist qualité par intervention", "Alerte automatique en cas d'absence"], inspiration: "Version simplifiée d'un outil de gestion de field service pour le nettoyage", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un planning d'agents pour une société de nettoyage." },
+  { cat: "Dépannage & Sécurité", tool: "Suivi d'interventions pour société de désinsectisation", target: "Sociétés de désinsectisation et dératisation", problem: "Le suivi des garanties et des interventions de contrôle après traitement se fait sur papier, avec des relances de suivi souvent oubliées.", features: ["Fiche intervention avec type de traitement et garantie", "Rappel automatique de contrôle post-traitement", "Photos avant/après par intervention", "Historique par adresse traitée"], inspiration: "Outil de suivi métier simplifié pour une société indépendante", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un suivi d'interventions pour une société de désinsectisation." },
+  { cat: "Dépannage & Sécurité", tool: "Planning d'agents pour sécurité événementielle", target: "Sociétés de sécurité événementielle indépendantes", problem: "L'affectation des agents de sécurité par événement se fait manuellement, sans vérification centralisée des habilitations.", features: ["Planning d'agents par événement avec vérification d'habilitation", "Pointage de présence sur site", "Feuille d'émargement digitale pour la facturation client", "Alerte de renouvellement de carte professionnelle"], inspiration: "Outil de planning simplifié orienté conformité pour la sécurité privée", difficulty: "Ambitieux", hook: "Aujourd'hui je construis un planning d'agents pour une société de sécurité événementielle." },
+  { cat: "Logistique", tool: "Planification de tournées pour livreur indépendant", target: "Artisans-livreurs et petites sociétés de transport", problem: "La planification des tournées de livraison se fait à la main sur une carte papier ou Google Maps, sans optimisation d'itinéraire ni preuve de livraison.", features: ["Optimisation automatique de l'ordre des livraisons", "Suivi en temps réel envoyé au client final", "Preuve de livraison (signature ou photo)", "Statistiques de tournée (distance, temps, coût)"], inspiration: "Version mono-livreur d'un outil comme Onfleet, sans coûts entreprise", difficulty: "Ambitieux", hook: "Aujourd'hui je construis un outil de tournées de livraison pour un artisan-livreur." },
+  { cat: "Logistique", tool: "Devis et planning pour déménageur indépendant", target: "Sociétés de déménagement indépendantes", problem: "Les devis de déménagement nécessitent une estimation de volume souvent approximative, générant des écarts de prix le jour J.", features: ["Estimation de volume à partir d'une liste de pièces/meubles", "Devis en ligne avec créneau de disponibilité", "Planning d'équipes et de camions par déménagement", "État des lieux photo avant/après"], inspiration: "Outil de devis simplifié inspiré de plateformes de déménagement en ligne", difficulty: "Ambitieux", hook: "Aujourd'hui je construis un outil de devis pour un déménageur indépendant." },
+  { cat: "Famille & Éducation", tool: "Transmission quotidienne pour crèche indépendante", target: "Crèches privées et micro-crèches", problem: "La gestion des présences et transmissions aux parents se fait sur des cahiers papier remis en main propre.", features: ["Feuille de présence digitale par enfant", "Transmission quotidienne aux parents (repas, sieste, humeur)", "Planning des éducatrices par créneau", "Facturation automatique selon les heures de garde"], inspiration: "Version simplifiée d'un outil comme Kadéos Crèche ou Kinougarde", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un outil de transmission quotidienne pour une micro-crèche." },
+  { cat: "Famille & Éducation", tool: "Suivi pédagogique pour centre de soutien scolaire", target: "Centres de soutien scolaire indépendants", problem: "Le suivi de progression des élèves et la facturation des heures de cours se font sur papier, sans visibilité pour les parents.", features: ["Planning des cours par élève et par matière", "Suivi de progression avec notes de séance", "Facturation automatique au forfait ou à l'heure", "Espace parent avec compte-rendu après chaque séance"], inspiration: "Alternative simplifiée à Acadomia côté outil de gestion interne", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un outil de suivi pédagogique pour un centre de soutien scolaire." },
+  { cat: "Famille & Éducation", tool: "Planning de gardes pour garde d'enfants à domicile", target: "Nounous et sociétés de garde d'enfants indépendantes", problem: "La planification des créneaux de garde et la facturation aux familles se font sur tableur, sans transmission structurée de la journée de l'enfant.", features: ["Planning de garde par enfant et par créneau", "Transmission de la journée (repas, sieste, activités)", "Facturation automatique selon les heures effectuées", "Fiche enfant avec informations médicales importantes"], inspiration: "Version simplifiée d'un outil de transmission inspiré des apps de crèche", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un outil de transmission pour une garde d'enfants à domicile." },
+  { cat: "Animaux", tool: "Réservations pour pension canine", target: "Pensions pour animaux et toiletteurs", problem: "Les réservations de garde se font par téléphone, sans visibilité sur les places disponibles ni informations santé de l'animal.", features: ["Calendrier de disponibilité en temps réel", "Fiche animal avec instructions et informations santé", "Confirmation de réservation automatique", "Rappel de vaccination obligatoire avant l'accueil"], inspiration: "Version mono-établissement inspirée de Rover côté gestion", difficulty: "Rapide", hook: "Aujourd'hui je construis un système de réservation pour une pension canine." },
+  { cat: "Animaux", tool: "Agenda et fiche animal pour toiletteur", target: "Toiletteurs canins et félins indépendants", problem: "La prise de rendez-vous et le suivi des préférences de toilettage par animal ne sont pas centralisés.", features: ["Prise de rdv en ligne avec durée estimée par race", "Fiche animal avec préférences de coupe", "Rappel automatique du prochain toilettage", "Photos avant/après par prestation"], inspiration: "Version simplifiée d'un outil de gestion de salon adapté au toilettage animalier", difficulty: "Rapide", hook: "Aujourd'hui je construis un agenda avec fiche animal pour un toiletteur." },
+  { cat: "Animaux", tool: "Suivi de portées pour éleveur et réservation de chiots", target: "Éleveurs canins et félins indépendants", problem: "Le suivi des portées, de la santé des chiots et des réservations d'acheteurs se fait sur des documents séparés, sans traçabilité claire.", features: ["Fiche portée avec suivi de croissance des chiots", "Liste d'attente et réservation par acheteur", "Suivi vaccinal et vermifuge par chiot", "Génération de certificat de vente"], inspiration: "Outil de suivi d'élevage simplifié pour un éleveur indépendant", difficulty: "Ambitieux", hook: "Aujourd'hui je construis un suivi de portées pour un éleveur canin." },
+  { cat: "Animaux", tool: "Planning de cours et pension pour centre équestre", target: "Centres équestres indépendants", problem: "La gestion des cours collectifs, de la pension des chevaux et de la facturation aux cavaliers se fait sur des supports séparés.", features: ["Planning de cours collectifs avec réservation cavalier", "Suivi de pension par cheval (soins, alimentation)", "Facturation automatique cours et pension", "Carnet de suivi vétérinaire par cheval"], inspiration: "Version simplifiée d'un outil de gestion de centre équestre existant", difficulty: "Ambitieux", hook: "Aujourd'hui je construis un outil de gestion pour un centre équestre." },
+  { cat: "Animaux", tool: "Tournées et rappels pour maréchal-ferrant", target: "Maréchaux-ferrants indépendants", problem: "La planification des tournées de ferrage entre plusieurs écuries et le rappel du cycle de ferrage se fait de mémoire.", features: ["Planning de tournées par écurie et par cheval", "Rappel automatique du prochain ferrage", "Fiche cheval avec historique de ferrure", "Facturation par intervention"], inspiration: "Outil de planning simplifié pour un artisan itinérant", difficulty: "Intermédiaire", hook: "Aujourd'hui je construis un outil de tournées pour un maréchal-ferrant." },
+  { cat: "Associations & Non-profit", tool: "Gestion d'adhérents pour association sportive", target: "Associations sportives et culturelles locales", problem: "Le suivi des adhésions, cotisations et présences se fait sur un tableur mis à jour à la main par un bénévole, avec des oublis de relance.", features: ["Fiche adhérent avec statut de cotisation à jour", "Relance automatique de cotisation annuelle", "Feuille de présence digitale par séance", "Export pour les documents administratifs (subventions)"], inspiration: "Version ultra-légère d'un outil comme HelloAsso côté gestion interne", difficulty: "Rapide", hook: "Aujourd'hui je construis un outil de gestion d'adhérents pour une association sportive." },
+  { cat: "Associations & Non-profit", tool: "Billetterie et planning bénévoles pour festival local", target: "Associations organisatrices de festivals locaux", problem: "La coordination des bénévoles et la billetterie d'un festival associatif se font sur des tableurs séparés, sans vision d'ensemble le jour J.", features: ["Billetterie en ligne avec suivi de jauge", "Planning de créneaux bénévoles par poste", "Notification automatique aux bénévoles inscrits", "Tableau de bord de vente en temps réel"], inspiration: "Version associative allégée d'un outil de billetterie type Weezevent", difficulty: "Ambitieux", hook: "Aujourd'hui je construis une billetterie et un planning bénévoles pour un festival local." },
+  { cat: "Voyage & Événementiel", tool: "Générateur d'itinéraires pour agence de voyage sur mesure", target: "Agences de voyage indépendantes spécialisées sur-mesure", problem: "Les agences composent les itinéraires client dans des documents Word ou PDF statiques, longs à produire et difficiles à modifier avec le client.", features: ["Éditeur d'itinéraire jour par jour avec activités et hébergements", "Génération d'un lien de voyage partageable et responsive", "Budget total calculé automatiquement par poste", "Export PDF premium pour le client"], inspiration: "Version simplifiée d'un outil comme Wanderlog, orientée agence", difficulty: "Ambitieux", hook: "Aujourd'hui je construis un générateur d'itinéraires pour une agence de voyage sur-mesure." },
+  { cat: "Voyage & Événementiel", tool: "Suivi budgétaire pour organisateur de mariages", target: "Wedding planners indépendants", problem: "Le suivi budgétaire d'un mariage et la coordination des prestataires se font sur des tableurs séparés, source d'erreurs et d'oublis.", features: ["Budget prévisionnel vs réel par poste de dépense", "Fiche prestataire avec statut (contacté, confirmé, payé)", "Rétroplanning automatique jusqu'au jour J", "Partage d'un espace client avec les mariés"], inspiration: "Version light d'un outil d'organisation côté pilotage plutôt que marketplace", difficulty: "Ambitieux", hook: "Aujourd'hui je construis un outil de pilotage budgétaire pour un wedding planner." },
+  { cat: "Voyage & Événementiel", tool: "Calendrier de réservation directe pour gîte ou chambre d'hôtes", target: "Propriétaires de gîtes ruraux et chambres d'hôtes", problem: "La majorité des réservations passent par des plateformes à commission, alors qu'une partie des clients réserverait directement si l'option existait facilement.", features: ["Calendrier de disponibilité en temps réel sur le site du propriétaire", "Réservation directe sans commission de plateforme", "Synchronisation avec Airbnb/Booking pour éviter le surbooking", "Fiche client avec historique de séjours"], inspiration: "Alternative indépendante inspirée des widgets de réservation directe existants", difficulty: "Ambitieux", hook: "Aujourd'hui je construis un système de réservation directe pour un gîte rural." },
+  { cat: "Retail & E-commerce", tool: "Programme de fidélité digital pour commerce de proximité", target: "Commerces indépendants (boulangeries, épiceries, cavistes)", problem: "Les cartes de fidélité papier sont perdues par les clients et impossibles à analyser pour le commerçant, qui n'a aucune donnée sur ses meilleurs clients.", features: ["Carte de fidélité digitale sans application à télécharger", "Cumul de points par QR code ou numéro de téléphone", "Statistiques des clients les plus fidèles", "Envoi d'offres ciblées par SMS"], inspiration: "Version mono-commerce et gratuite d'un outil comme Fidelity Elite", difficulty: "Rapide", hook: "Aujourd'hui je construis un programme de fidélité digital pour une boulangerie de quartier." },
+  { cat: "Retail & E-commerce", tool: "Commandes sur mesure pour fromager ou boucher", target: "Fromagers, bouchers et commerces de bouche indépendants", problem: "Les commandes de plateaux ou pièces sur mesure pour les fêtes se font sur un carnet, avec un risque d'oublis lors des périodes de forte affluence.", features: ["Catalogue de plateaux et pièces sur mesure", "Précommande avec créneau de retrait dédié", "Rappel automatique de retrait", "Planning de préparation pour le commerçant"], inspiration: "Version mono-commerce simplifiée d'un outil de précommande locale", difficulty: "Rapide", hook: "Aujourd'hui je construis un système de précommande pour un fromager indépendant." }
+];
+
+const btn = document.getElementById('btn');
+const card = document.getElementById('card');
+const historyEl = document.getElementById('history');
+const counterTextEl = document.getElementById('counter-text');
+const resetBtn = document.getElementById('reset-btn');
+const resetNoteEl = document.getElementById('reset-note');
+
+const STORAGE_KEY = 'buildATool_seenIdeas';
+
+function getSeen() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveSeen(seen) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(seen));
+  } catch (e) {
+    // localStorage indisponible (mode privé, etc.) — le tirage reste aléatoire simple
+  }
+}
+
+function updateCounter() {
+  const seen = getSeen();
+  counterTextEl.textContent = seen.length + " / " + TOOLS.length + " idées déjà vues";
+}
+updateCounter();
+
+resetBtn.addEventListener('click', () => {
+  saveSeen([]);
+  updateCounter();
+  resetNoteEl.textContent = '';
+});
+
+let picks = [];
+
+const scrambleChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&";
+function scramble(len) {
+  let s = '';
+  for (let i = 0; i < len; i++) s += scrambleChars[Math.floor(Math.random() * scrambleChars.length)];
+  return s;
+}
+
+function pickIdea() {
+  let seen = getSeen();
+  let pool = TOOLS.filter(t => !seen.includes(t.tool));
+  let justReset = false;
+
+  if (pool.length === 0) {
+    seen = [];
+    pool = TOOLS;
+    justReset = true;
+  }
+
+  const t = pool[Math.floor(Math.random() * pool.length)];
+  seen.push(t.tool);
+  saveSeen(seen);
+  updateCounter();
+  resetNoteEl.textContent = justReset ? "Toutes les idées ont été vues — le cycle recommence." : '';
+  return t;
+}
+
+function build() {
+  btn.disabled = true;
+  card.classList.remove('empty');
+  const t = pickIdea();
+  const duration = 700;
+  const interval = 35;
+  let elapsed = 0;
+
+  card.innerHTML = `
+    <div class="tag-row">
+      <span class="tag">${t.cat}</span>
+      <span class="tag difficulty">${t.difficulty}</span>
+    </div>
+    <div id="tool-name" class="scramble">${scramble(t.tool.length)}</div>
+    <div id="target">${t.target}</div>
+    <div>
+      <div class="section-label">Problème réel</div>
+      <div id="problem">${t.problem}</div>
+    </div>
+    <div>
+      <div class="section-label">Fonctionnalités clés</div>
+      <ul id="features"></ul>
+    </div>
+    <div id="inspiration">${t.inspiration}</div>
+    <div id="hook">🎬 ${t.hook}</div>
+  `;
+
+  const nameEl = document.getElementById('tool-name');
+
+  const timer = setInterval(() => {
+    elapsed += interval;
+    const progress = elapsed / duration;
+    const revealCount = Math.floor(progress * t.tool.length);
+    let out = '';
+    for (let i = 0; i < t.tool.length; i++) {
+      if (t.tool[i] === ' ') { out += ' '; continue; }
+      out += i < revealCount ? t.tool[i] : scrambleChars[Math.floor(Math.random() * scrambleChars.length)];
+    }
+    nameEl.textContent = out;
+
+    if (elapsed >= duration) {
+      clearInterval(timer);
+      nameEl.textContent = t.tool;
+      nameEl.classList.remove('scramble');
+      const featuresEl = document.getElementById('features');
+      t.features.forEach(f => {
+        const li = document.createElement('li');
+        li.textContent = f;
+        featuresEl.appendChild(li);
+      });
+      picks.unshift(t.tool);
+      picks = picks.slice(0, 6);
+      historyEl.textContent = picks.length > 1 ? "Précédents : " + picks.slice(1).join(" · ") : '';
+      btn.disabled = false;
+    }
+  }, interval);
+}
+
+btn.addEventListener('click', build);
+</script>
+
+</body>
+</html>
